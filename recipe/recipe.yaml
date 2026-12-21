@@ -1,0 +1,81 @@
+schema_version: 1
+
+context:
+  version: "6.1.1"
+
+recipe:
+  name: mamba_gator-meta
+  version: ${{ version }}
+
+source:
+  url: https://pypi.org/packages/source/m/mamba_gator/mamba_gator-${{ version }}.tar.gz
+  sha256: 7efb728adb1ce8403de6e34894ad557ca77b0961c5c71a60dd6ee146149eb768
+
+build:
+  number: 1
+
+outputs:
+  - package:
+      name: mamba_gator
+    build:
+      noarch: python
+      script: ${{ PYTHON }} -m pip install . -vv
+      python:
+        entry_points:
+          - gator = mamba_gator.navigator.main:main
+    requirements:
+      host:
+        - python ${{ python_min }}.*
+        - pip
+        - hatchling >=1.9.0
+        - hatch-jupyter-builder
+        - jupyter_server
+        - jupyterlab >=4.0.0,<5.0.0
+      run:
+        - python >=${{ python_min }}
+        - jupyter_client
+        - jupyter_server >=2.0.0,<3.0.0
+        - jupyterlab >=4.0.0,<5.0.0
+        - jupyterlab_server >=2.0.0,<3.0.0
+        - packaging
+        - pip
+        - tornado
+        - traitlets
+    tests:
+      - python:
+          imports:
+            - mamba_gator
+          pip_check: true
+          python_version:
+            - ${{ python_min }}.*
+            - "*"
+      - script:
+          - jupyter server extension list 2>&1 | grep -ie "mamba_gator.*OK"
+          - jupyter labextension list 2>&1 | grep -ie "@mamba-org/gator-lab.*OK"
+          - gator --help
+        requirements:
+          run:
+            - python ${{ python_min }}.*
+
+  # Keep the old package name as an exact alias for mamba_gator.
+  - package:
+      name: jupyter_conda
+    build:
+      noarch: generic
+    requirements:
+      run:
+        - ${{ pin_subpackage('mamba_gator', exact=True) }}
+    tests:
+      - script: gator --help
+
+about:
+  homepage: https://github.com/mamba-org/gator
+  license: BSD-3-Clause
+  license_file: LICENSE
+  summary: Conda environment and package access extension from within Jupyter
+
+extra:
+  feedstock-name: jupyter_conda
+  recipe-maintainers:
+    - fcollonval
+    - dbast
